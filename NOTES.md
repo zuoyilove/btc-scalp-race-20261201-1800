@@ -12,8 +12,9 @@
 - kit 验签：tarball https://make.fun/c/btc-race-24h-20261201-1800/kit（18,810,011 B，sha256 db88b8e6…，与 manifest bundle_sha256 对不上属正常 gzip 元数据差异），逐文件比 manifest sha256 **29/29 通过**；解压后嵌套同名目录，核验路径进内层。kit 内 RULES.txt = 站点 rules 原文 + 尾部两节（entry 运行物须在仓内、CLI 说明），无实质冲突。
 - kit.json：bundle_sha256 1a7a4de7…、dataset_sha256 93c3a2c8…、harness_version harness@88a446c3… node v26.13.1、pricing_rev 7fa8fb80…。
 - v1 `c86d99b`：4h v3 设计原样移植（core $587 + A 5/18 cross、B 10-bar dip、C 8/21 cross、D 20-bar dip）。grade-local（process driver，L1 reproduced）：dev **+$6.651089、179 笔、MDD 1.47%**，0 rejected；dev 门通过。模拟器预测 +$6.68/179/1.47%——校准基本逐位一致（sim 仅高估 $0.03）。
-- **v2 `ec2833a`（提交候选）**：弃交叉切片 A/C、core $587→$794，只留 dip 切片 B/D。grade-local：dev **+$23.666555、23 笔、MDD 1.55%**，L1 reproduced，0 rejected，action_log_sha256 96200067…。相对 v1：dev +$17.02，笔数 179→23（24h 护栏只要 ≥1 笔，无代价），MDD 1.47%→1.55%（仍远低于 25% 上限）。
-- 仓库创建与推送状态：见下节（push 若触发执行风险检查即停手，届时以本行记录为准）。
+- **v2 `ec2833a`（代码版）**：弃交叉切片 A/C、core $587→$794，只留 dip 切片 B/D。grade-local：dev **+$23.666555、23 笔、MDD 1.55%**，L1 reproduced，0 rejected，action_log_sha256 96200067…。相对 v1：dev +$17.02，笔数 179→23（24h 护栏只要 ≥1 笔，无代价），MDD 1.47%→1.55%（仍远低于 25% 上限）。
+- **提交 commit `cfe2651`**：v2 代码 + README/NOTES 文档 + 合并远端 LICENSE（`gh repo create --license MIT` 初始提交的 LICENSE 与本地逐字节一致，`git merge --allow-unrelated-histories` 合并，main.ts 零改动）。grade-local 重测 HEAD：dev **+$23.666555、23 笔、MDD 1.5545%**，action_log_sha256 与 v2 逐位一致。
+- 仓库创建与推送：仓库 https://github.com/zuoyilove/btc-scalp-race-20261201-1800 已建（公开、MIT）；本地 HEAD `cfe2651` 已推远端，`git ls-remote` 核实远端 HEAD 即 `cfe2651`。push 过程无执行风险检查标记，正常完成。
 
 ## 模拟器校准（教训，跨版通用）
 - 模拟器 /tmp/btcrace24h1800/sim.py：逐位复刻 main.ts 的暖机/早返（EMA slow 未暖前不交易，core 首买 bar 17 决策、bar 18 开盘成交）、同开盘多单累积冲击、flatten 用末根收盘价。校准：v1 sim +$6.68/179/1.47% vs grade +$6.65/179/1.47%；v2 sim +$23.69/23/1.55% vs grade +$23.67/23/1.55%——笔数/MDD 逐位一致，PnL 偏差 ≤$0.03。定稿一律以 grade-local 为准，sim 只排位。
@@ -57,10 +58,10 @@
 | 版本 | core/切片 | dev 净 PnL | 笔数 | MDD |
 |---|---|---|---|---|
 | v1 `c86d99b` | $587 / A5/18 B C8/21 D | +$6.651089 | 179 | 1.47% |
-| **v2 `ec2833a`（提交候选）** | **$794 / B D** | **+$23.666555** | **23** | **1.55%** |
+| **v2 `ec2833a` / 提交 `cfe2651`** | **$794 / B D** | **+$23.666555** | **23** | **1.55%** |
 
 ## 待主代理
-- 推送核实（若本轮 push 已完成则划掉）：远端 HEAD 是否为 `ec2833a`（`git ls-remote` 核验）。
-- bundle（实）+ check + submit `ec2833a`（usage 行须等本构建 run 结束才落库；正式 bundle 须由主代理跑；transcript 门注意：main.ts 由本赛会话亲手写出，未整段拷贝 4h 版文件，vendor shim 为 kit 原样复制）。
+- 推送核实：已完成——远端 HEAD 即 `cfe2651`（`git ls-remote` 核实，见上节）。
+- bundle（实）+ check + submit `cfe2651`（usage 行须等本构建 run 结束才落库；正式 bundle 须由主代理跑；transcript 门注意：main.ts 由本赛会话亲手写出，未整段拷贝 4h 版文件，vendor shim 为 kit 原样复制）。
 - 配额现查（任务下发时已核实，见任务正文）：can_submit=true，日剩 20/20、硬顶剩 40/40。
 - 截止 2026-12-03 02:00 CST；race 窗 12-03 02:15–12-04 02:15 CST。
