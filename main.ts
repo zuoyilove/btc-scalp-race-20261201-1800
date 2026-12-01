@@ -5,24 +5,27 @@
 // Design (ported from the calibrated 4h-race v3 family, re-measured on this
 // race's own frozen 24h dev window — BTC +2.66% over it, H1 +2.54% / H2
 // +0.11%, 1-minute volatility ~7.25 bps, 0 gaps, 1,440 bars):
-//   * Most of the $1,000 book rides the drift: a $587 core buys on the
+//   * Most of the $1,000 book rides the drift: a $794 core buys on the
 //     first tradable bar and is never sold; the harness flattens it at the
 //     last close. A full round trip costs ~26 bps (4 fee + 2 slip + ~20
 //     impact at this depth), so scalping only pays when it catches moves
 //     clearly bigger than that — the drift leg is the profit engine.
-//   * Four small sleeves ($102.50 / $102.50 / $103 / $103) scalp two
-//     independent signal families. On the 4h dev window they summed to
-//     roughly break-even; their job is trade count and a little extra
-//     edge, not the PnL. Here the race guardrail only needs >= 1 trade
-//     and MDD <= 25%, so sleeves are kept small and the core stays big.
-//   * Sleeve A — EMA(5)/EMA(18) cross-up, out on cross-down or 12 bars.
+//   * Two small dip sleeves ($102.50 / $103) scalp one signal family:
+//     a pullback against a rising fast EMA, exited on a small gain, a
+//     small stop, or a time cap. Across both dev windows tested they are
+//     roughly break-even; their job is a mean-reversion leg plus trade
+//     count, not the PnL.
+//   * v1 carried two more sleeves, EMA(5)/EMA(18) and EMA(8)/EMA(21)
+//     cross-ups. They are dropped in v2: the cross family bled on both
+//     dev windows tested (about -$5.7 each on this window in simulation,
+//     -$1.3/-$1.5 on the 4h window) — 1-minute EMA crosses whipsaw in
+//     this bar regime — and the freed capital goes to the core.
 //   * Sleeve B — 10-bar dip: close >= 0.20% below the close 10 bars ago
 //     while EMA(5) > EMA(18); out at +0.30% / -0.20% / 20 bars.
-//   * Sleeve C — EMA(8)/EMA(21) cross-up, out on cross-down or 8 bars.
 //   * Sleeve D — 20-bar dip, same exits as B but a 15-bar cap.
-// Cash: 587 + 102.50 + 102.50 + 103 + 103 = $998, $2 spare. Slice size
-// stays just above the $100 minimum notional so a small adverse move
-// rarely strands a slice unsellable.
+// Cash: 794 + 102.50 + 103 = $999.50, $0.50 spare. Slice size stays
+// just above the $100 minimum notional so a small adverse move rarely
+// strands a slice unsellable.
 //
 // Determinism: float64 EMA math plus integer (bigint) accounting, driven
 // only by the bars; no clock, no environment, no randomness. Two runs on
@@ -31,7 +34,7 @@
 import { runBars, type Bar, type BarsState, type BuyInput, type SellInput } from './vendor/makefun-bars.ts';
 
 const SYMBOL = 'CBBTC';
-const CORE_USDC = 587_000_000n; // micro-USDC
+const CORE_USDC = 794_000_000n; // micro-USDC
 const MAX_SLIPPAGE_BPS = 100;
 
 // --- EMA helpers ---------------------------------------------------------
@@ -104,9 +107,7 @@ function makeSleeve(cfg: SleeveCfg): Sleeve {
 }
 
 const SLEEVES: Sleeve[] = [
-  makeSleeve({ tag: 'a', family: 'cross', size: 102_500_000n, fast: 5, slow: 18, maxHold: 12, lookback: 0, dipDown: 0, takeProfit: 0, stopLoss: 0 }),
   makeSleeve({ tag: 'b', family: 'dip', size: 102_500_000n, fast: 5, slow: 18, maxHold: 20, lookback: 10, dipDown: 0.002, takeProfit: 0.003, stopLoss: 0.002 }),
-  makeSleeve({ tag: 'c', family: 'cross', size: 103_000_000n, fast: 8, slow: 21, maxHold: 8, lookback: 0, dipDown: 0, takeProfit: 0, stopLoss: 0 }),
   makeSleeve({ tag: 'd', family: 'dip', size: 103_000_000n, fast: 5, slow: 18, maxHold: 15, lookback: 20, dipDown: 0.002, takeProfit: 0.003, stopLoss: 0.002 }),
 ];
 
